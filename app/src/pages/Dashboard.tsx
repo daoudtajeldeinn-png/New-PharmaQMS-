@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '@/hooks/useStore';
 import { StatCard } from '@/components/dashboard/StatCard';
@@ -28,7 +28,7 @@ import type { ValidationIssue } from '@/services/ValidationSuite';
 export function Dashboard() {
   const { state, dispatch } = useStore();
   const navigate = useNavigate();
-  const now = useMemo(() => Date.now(), []);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     dispatch({ type: 'INITIALIZE_DATA' });
@@ -37,6 +37,23 @@ export function Dashboard() {
 
   const validationIssues = useMemo<ValidationIssue[]>(() => ValidationSuite.validateState(state), [state]);
   const criticalIssuesCount = useMemo(() => validationIssues.filter(i => i.type === 'Critical').length, [validationIssues]);
+  const majorIssuesCount = useMemo(() => validationIssues.filter(i => i.type === 'Major').length, [validationIssues]);
+  const globalHealthScore = useMemo(() => {
+    const oosCount = state.dashboardStats.oosCount || 0;
+    const score = Math.max(0, Math.min(100, 100 - criticalIssuesCount * 5 - majorIssuesCount * 1.5 - oosCount * 2));
+    return score.toFixed(1);
+  }, [criticalIssuesCount, majorIssuesCount, state.dashboardStats.oosCount]);
+
+  const openQualityItems = (state.dashboardStats.openDeviations || 0)
+    + (state.dashboardStats.openCAPAs || 0)
+    + (state.dashboardStats.openComplaints || 0)
+    + (state.dashboardStats.activeRecalls || 0);
+  const readinessScore = Math.max(20, Math.min(100, Math.round(100 - criticalIssuesCount * 10 - openQualityItems * 3)));
+  const readinessBadge = criticalIssuesCount > 0 || (state.dashboardStats.activeRecalls || 0) > 0
+    ? 'HIGH ALERT'
+    : openQualityItems > 0
+      ? 'ACTIVE REVIEW'
+      : 'AUDIT READY';
 
   const alerts = useMemo(() => [
     // OOS Alerts
@@ -100,13 +117,13 @@ export function Dashboard() {
             : ('high' as const),
         relatedId: p.id,
       })),
-  ], [state.testResults, state.equipment, state.products]);
+  ], [state.testResults, state.equipment, state.products, now]);
 
   return (
-    <div className="space-y-10 animate-in fade-in zoom-in-95 duration-1000 mesh-bg-light min-h-screen p-8 rounded-[40px] shadow-2xl">
+    <div className="space-y-10 animate-in fade-in zoom-in-95 duration-1000 mesh-bg-light min-h-screen p-4 sm:p-8 rounded-[40px] shadow-2xl">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-indigo-100 pb-8">
         <div>
-          <h1 className="text-5xl font-black text-slate-900 tracking-tighter uppercase italic leading-none">
+          <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tighter uppercase italic leading-none">
             Intelligence <span className="text-indigo-600">Hub</span>
           </h1>
           <p className="text-indigo-400 font-black uppercase text-[11px] tracking-[0.4em] mt-3">
@@ -122,7 +139,7 @@ export function Dashboard() {
             <div className="w-px h-8 bg-indigo-100" />
             <div className="text-right">
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Global Health</p>
-              <p className="text-lg font-black text-emerald-600 leading-none">98.2%</p>
+              <p className="text-lg font-black text-emerald-600 leading-none">{globalHealthScore}%</p>
             </div>
           </div>
           <div className="flex items-center gap-3 bg-indigo-600 px-6 py-3 rounded-2xl shadow-lg shadow-indigo-600/30">
@@ -133,9 +150,9 @@ export function Dashboard() {
       </div>
 
       {/* Compliance Health Ribbon */}
-      <div className="glass-panel rounded-[40px] p-8 flex items-center justify-between shadow-2xl relative overflow-hidden group border-white">
+      <div className="glass-panel rounded-[40px] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-2xl relative overflow-hidden group border-white">
         <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-indigo-500 to-blue-600" />
-        <div className="flex items-center gap-8 relative z-10">
+        <div className="flex items-center gap-6 sm:gap-8 relative z-10">
           <div className={`p-5 rounded-[24px] shadow-xl ${validationIssues.length === 0 ? 'bg-emerald-500 text-white' : criticalIssuesCount > 0 ? 'bg-red-500 text-white' : 'bg-amber-500 text-white'}`}>
             <Shield className="h-10 w-10" />
           </div>
@@ -144,16 +161,20 @@ export function Dashboard() {
             <p className="text-slate-500 font-bold text-xs mt-1 uppercase tracking-wider italic">Secure GxP/GDP Continuous Intelligence Stream</p>
           </div>
         </div>
-        <div className="flex gap-8 items-center relative z-10">
-          <div className="text-right px-8 border-r border-indigo-100">
+        <div className="flex flex-wrap gap-6 sm:gap-8 items-center relative z-10">
+          <div className="text-right px-6 sm:px-8 border-r border-indigo-100">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap mb-1">Critical Risks</p>
             <p className={`text-3xl font-black ${criticalIssuesCount > 0 ? 'text-red-600' : 'text-slate-200'}`}>{criticalIssuesCount}</p>
           </div>
-          <div className="text-right px-8 border-r border-indigo-100">
+          <div className="text-right px-6 sm:px-8 border-r border-indigo-100">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap mb-1">System Gaps</p>
-            <p className="text-3xl font-black text-amber-500">{validationIssues.filter(i => i.type === 'Major').length}</p>
+            <p className="text-3xl font-black text-amber-500">{majorIssuesCount}</p>
           </div>
-          <Button variant="outline" className="rounded-2xl border-indigo-200 text-indigo-600 font-black h-12 px-6 uppercase tracking-widest hover:bg-indigo-50 shadow-inner">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/audits')}
+            className="rounded-2xl border-indigo-200 text-indigo-600 font-black h-12 px-6 uppercase tracking-widest hover:bg-indigo-50 shadow-inner"
+          >
             Full Audit Report
           </Button>
         </div>
@@ -202,18 +223,23 @@ export function Dashboard() {
       {/* Quick Nav Ribbon */}
       <div className="flex flex-wrap gap-4 pb-4">
         {[
-          { label: 'Quality Assurance', icon: Shield, color: 'indigo' },
-          { label: 'Production Ops', icon: Factory, color: 'blue' },
-          { label: 'Laboratory Hub', icon: Beaker, color: 'emerald' },
-          { label: 'Supply Chain', icon: Truck, color: 'slate' },
-          { label: 'Standards/GxP', icon: FileCheck, color: 'purple' },
-        ].map((mod, i) => (
-          <div key={i} className="flex items-center gap-4 px-6 py-4 bg-white/60 backdrop-blur-xl border border-white rounded-[24px] hover:border-indigo-500 hover:shadow-2xl transition-all cursor-pointer group shadow-lg">
-            <div className={`p-2.5 rounded-2xl bg-${mod.color}-500 text-white group-hover:scale-125 transition-transform shadow-lg shadow-${mod.color}-500/20`}>
+          { label: 'Quality Assurance', icon: Shield, path: '/quality/gmp', iconStyle: 'bg-indigo-500 shadow-indigo-500/20' },
+          { label: 'Production Ops', icon: Factory, path: '/bmr', iconStyle: 'bg-blue-500 shadow-blue-500/20' },
+          { label: 'Laboratory Hub', icon: Beaker, path: '/testing/results', iconStyle: 'bg-emerald-500 shadow-emerald-500/20' },
+          { label: 'Supply Chain', icon: Truck, path: '/suppliers', iconStyle: 'bg-slate-600 shadow-slate-500/20' },
+          { label: 'Standards/GxP', icon: FileCheck, path: '/coa', iconStyle: 'bg-purple-500 shadow-purple-500/20' },
+        ].map((mod) => (
+          <button
+            key={mod.path}
+            type="button"
+            onClick={() => navigate(mod.path)}
+            className="flex items-center gap-4 px-6 py-4 bg-white/60 backdrop-blur-xl border border-white rounded-[24px] hover:border-indigo-500 hover:shadow-2xl transition-all cursor-pointer group shadow-lg"
+          >
+            <div className={`p-2.5 rounded-2xl text-white group-hover:scale-125 transition-transform shadow-lg ${mod.iconStyle}`}>
               <mod.icon className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-black uppercase tracking-widest text-slate-700 group-hover:text-indigo-600">{mod.label}</span>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -326,23 +352,31 @@ export function Dashboard() {
               </div>
               <div className="text-right">
                 <p className="text-[11px] font-black uppercase tracking-widest text-indigo-200 mb-1">Intelligence Priority</p>
-                <p className="text-3xl font-black italic tracking-tighter">HIGH ALERT</p>
+                <p className="text-3xl font-black italic tracking-tighter">{readinessBadge}</p>
               </div>
             </div>
             <h4 className="text-xl font-black mb-3 tracking-tight relative z-10 uppercase">Regulatory Audit Readiness</h4>
             <p className="text-sm text-indigo-100/90 mb-10 leading-relaxed font-medium relative z-10">
-              Ensure investigation logs for batch BTC2024 (Market Complaints) are finalized before the next internal inspection.
+              {openQualityItems > 0
+                ? `${state.dashboardStats.openDeviations} open deviation(s), ${state.dashboardStats.openCAPAs} active CAPA(s), and ${state.dashboardStats.openComplaints || 0} open complaint(s) pending closure before inspection.`
+                : 'All quality events, CAPAs, and investigation records are currently closed and audit ready.'}
             </p>
             <div className="space-y-3 relative z-10">
               <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <span>Finalization Data</span>
-                <span>82%</span>
+                <span>Readiness Score</span>
+                <span>{readinessScore}%</span>
               </div>
               <div className="h-2.5 bg-black/20 rounded-full overflow-hidden shadow-inner">
-                <div className="bg-gradient-to-r from-emerald-400 to-teal-500 h-full w-[82%] shadow-lg" />
+                <div
+                  className="bg-gradient-to-r from-emerald-400 to-teal-500 h-full shadow-lg transition-all duration-500"
+                  style={{ width: `${readinessScore}%` }}
+                />
               </div>
             </div>
-            <Button className="w-full mt-10 rounded-2xl bg-white text-indigo-700 hover:bg-slate-100 font-black uppercase text-[11px] tracking-[0.2em] h-12 shadow-xl relative z-10">
+            <Button
+              onClick={() => navigate('/audits')}
+              className="w-full mt-10 rounded-2xl bg-white text-indigo-700 hover:bg-slate-100 font-black uppercase text-[11px] tracking-[0.2em] h-12 shadow-xl relative z-10"
+            >
               Launch Inspection Protocol
             </Button>
           </div>

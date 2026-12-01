@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   User,
@@ -22,7 +23,16 @@ import { cn } from '@/lib/utils';
 import { useSecurity } from '@/components/security/SecurityProvider';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
-import { useEffect } from 'react';
+
+interface HeaderNotification {
+  id: string | number;
+  title: string;
+  message: string;
+  type: string;
+  is_read?: boolean;
+  created_at?: string;
+  time?: string | Date;
+}
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -30,9 +40,9 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
-  // ✅ إضافة: استيراد useSecurity للحصول على بيانات المستخدم ودالة logout
   const { user, logout } = useSecurity();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -104,25 +114,24 @@ export function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  // ✅ إضافة: دالة معالجة تسجيل الخروج مع تأكيد
   const handleLogout = () => {
-    // تأكيد قبل تسجيل الخروج
-    const confirmed = window.confirm('هل أنت متأكد من تسجيل الخروج؟\nسيتم إنهاء جلستك الحالية.');
+    const confirmed = window.confirm('Are you sure you want to terminate your current session?');
 
     if (confirmed) {
       logout();
-      toast.success('تم تسجيل الخروج بنجاح');
+      toast.success('Session terminated successfully');
     }
   };
 
   return (
-    <header className="fixed top-0 z-30 flex h-20 items-center justify-between border-b border-white/10 bg-white/60 backdrop-blur-2xl dark:bg-slate-900/60 px-8 left-72 right-0 glass-panel">
-      <div className="flex items-center gap-6">
+    <header className="fixed top-0 z-30 flex h-20 items-center justify-between border-b border-white/10 bg-white/60 backdrop-blur-2xl dark:bg-slate-900/60 px-4 sm:px-8 left-0 lg:left-72 right-0 glass-panel transition-[left] duration-300">
+      <div className="flex items-center gap-4 sm:gap-6">
         <Button
           variant="ghost"
           size="icon"
           onClick={onMenuToggle}
           className="lg:hidden"
+          aria-label="Toggle navigation menu"
         >
           {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </Button>
@@ -204,7 +213,11 @@ export function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
               ))}
             </div>
             <div className="p-3 text-center border-t border-white/5">
-              <Button variant="ghost" className="w-full text-[10px] font-black text-indigo-500 uppercase tracking-widest h-8">
+              <Button
+                variant="ghost"
+                onClick={() => navigate('/reports')}
+                className="w-full text-[10px] font-black text-indigo-500 uppercase tracking-widest h-8"
+              >
                 View Full Intelligence Feed
               </Button>
             </div>
@@ -230,11 +243,17 @@ export function Header({ onMenuToggle, isMenuOpen }: HeaderProps) {
           <DropdownMenuContent align="end" className="w-56 glass-card border-none mt-2">
             <DropdownMenuLabel className="text-xs font-black uppercase tracking-widest p-4">Operation Center</DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-white/10" />
-            <DropdownMenuItem className="p-3 gap-3 cursor-pointer">
+            <DropdownMenuItem
+              className="p-3 gap-3 cursor-pointer"
+              onClick={() => navigate('/settings')}
+            >
               <User className="h-4 w-4 text-indigo-500" />
               <span className="text-xs font-bold">Profile Overview</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="p-3 gap-3 cursor-pointer">
+            <DropdownMenuItem
+              className="p-3 gap-3 cursor-pointer"
+              onClick={() => navigate('/settings')}
+            >
               <Settings className="h-4 w-4 text-indigo-500" />
               <span className="text-xs font-bold">System Settings</span>
             </DropdownMenuItem>

@@ -134,7 +134,7 @@ const BASE_MENU_ITEMS: MenuItem[] = [
   { label: 'Global Settings', icon: Settings, path: '/settings' },
 ];
 
-const getMenuItems = (user: any): MenuItem[] => {
+const getMenuItems = (user: { role?: string } | null): MenuItem[] => {
   const items = [...BASE_MENU_ITEMS];
 
   if (user && (user.role === 'it_admin' || user.role === 'qa_admin' || user.role === 'admin')) {
@@ -148,7 +148,7 @@ const getMenuItems = (user: any): MenuItem[] => {
   return items;
 };
 
-function MenuItemComponent({ item, depth = 0 }: { item: MenuItem; depth?: number }) {
+function MenuItemComponent({ item, depth = 0, onNavigate }: { item: MenuItem; depth?: number; onNavigate?: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -194,7 +194,10 @@ function MenuItemComponent({ item, depth = 0 }: { item: MenuItem; depth?: number
           className="w-full text-left" 
           onClick={() => {
             setIsOpen(!isOpen);
-            if (item.path) navigate(item.path);
+            if (item.path) {
+              navigate(item.path);
+              onNavigate?.();
+            }
           }}
         >
           {content(!!isParentActive)}
@@ -202,7 +205,7 @@ function MenuItemComponent({ item, depth = 0 }: { item: MenuItem; depth?: number
         {isOpen && (
           <div className="space-y-1 ml-4 border-l border-white/5 pl-2 transition-all duration-500 animate-in slide-in-from-left-2">
             {item.children!.map((child, index) => (
-              <MenuItemComponent key={index} item={child} depth={depth + 1} />
+              <MenuItemComponent key={index} item={child} depth={depth + 1} onNavigate={onNavigate} />
             ))}
           </div>
         )}
@@ -213,14 +216,20 @@ function MenuItemComponent({ item, depth = 0 }: { item: MenuItem; depth?: number
   return (
     <NavLink
       to={item.path || '#'}
-      className={(props: any) => cn("block", props.isActive && "active")}
+      onClick={() => onNavigate?.()}
+      className={({ isActive }) => cn("block", isActive && "active")}
     >
-      {((props: { isActive: boolean }) => content(props.isActive)) as any}
+      {({ isActive }) => content(isActive)}
     </NavLink>
   );
 }
 
-export function Sidebar() {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const { logout, user } = useSecurity();
   const menuItems = getMenuItems(user);
 
@@ -232,35 +241,48 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="fixed top-0 left-0 z-50 h-screen w-72 flex flex-col bg-slate-900/95 backdrop-blur-2xl border-r border-white/10 shadow-2xl overflow-hidden glass-panel">
-      {/* Mesh Background Decor */}
-      <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={cn(
+          'fixed top-0 left-0 z-50 h-screen w-72 flex flex-col bg-slate-900/95 backdrop-blur-2xl border-r border-white/10 shadow-2xl overflow-hidden glass-panel transition-transform duration-300 lg:translate-x-0',
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        {/* Mesh Background Decor */}
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="p-8 pb-4 relative z-10">
-        <div className="flex items-center gap-4 group">
-          <div className="relative">
-            <div className="absolute -inset-1.5 bg-gradient-to-r from-indigo-500 to-blue-500 rounded-xl blur opacity-30 group-hover:opacity-100 transition duration-500" />
-            <div className="relative p-3 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl shadow-lg border border-white/20">
-              <Shield className="h-6 w-6 text-white" />
+        <div className="p-8 pb-4 relative z-10">
+          <div className="flex items-center gap-4 group">
+            <div className="relative">
+              <div className="absolute -inset-1.5 bg-gradient-to-r from-indigo-500 to-blue-500 rounded-xl blur opacity-30 group-hover:opacity-100 transition duration-500" />
+              <div className="relative p-3 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl shadow-lg border border-white/20">
+                <Shield className="h-6 w-6 text-white" />
+              </div>
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-white tracking-tighter leading-none mb-1">
+                Pharma<span className="text-indigo-400">QMS</span>
+              </h1>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Suite v4.3.12</p>
             </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-tighter leading-none mb-1">
-              Pharma<span className="text-indigo-400">QMS</span>
-            </h1>
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Suite v.Nano</p>
-          </div>
         </div>
-      </div>
 
-      <nav className="flex-1 space-y-1 p-6 overflow-y-auto custom-scrollbar relative z-10">
-        <div className="mb-4">
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-4 mb-2">Main Navigation</p>
-          {menuItems.map((item, index) => (
-            <MenuItemComponent key={index} item={item} />
-          ))}
-        </div>
+        <nav className="flex-1 space-y-1 p-6 overflow-y-auto custom-scrollbar relative z-10">
+          <div className="mb-4">
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-4 mb-2">Main Navigation</p>
+            {menuItems.map((item, index) => (
+              <MenuItemComponent key={index} item={item} onNavigate={onClose} />
+            ))}
+          </div>
 
         <div className="mt-8 pt-4 border-t border-white/5">
           <Button
@@ -301,6 +323,7 @@ export function Sidebar() {
           </div>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -12,7 +12,16 @@ export default defineConfig({
     sourcemap: false,
     minify: false,
     chunkSizeWarningLimit: 1000, // kB
-    rollupOptions: {}
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-pdf': ['jspdf', 'html2canvas', 'canvg'],
+          'vendor-charts': ['recharts'],
+          'vendor-supabase': ['@supabase/supabase-js'],
+        }
+      }
+    }
   },
   plugins: [
     react(),
@@ -20,17 +29,17 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg', 'manifest.json'],
       manifest: {
-        name: 'نظام الجودة الشاملة للأدوية',
-        short_name: 'TPQM',
-        description: 'Total Pharmaceutical Quality Management System',
+        name: 'PharmaQMS Enterprise',
+        short_name: 'PharmaQMS',
+        description: 'Enterprise Pharmaceutical Quality Management System',
         theme_color: '#3b82f6',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait-primary',
         scope: '/',
         start_url: '/',
-        lang: 'ar',
-        dir: 'rtl',
+        lang: 'en',
+        dir: 'ltr',
         icons: [
           { src: '/icons/icon-72x72.png', sizes: '72x72', type: 'image/png' },
           { src: '/icons/icon-96x96.png', sizes: '96x96', type: 'image/png' },

@@ -32,7 +32,7 @@ import { MarketComplaintsPage } from './pages/MarketComplaints';
 import { RecallsPage } from './pages/Recalls';
 import { MaintenancePage } from './components/maintenance/MaintenanceProvider';
 import { Toaster } from './components/ui/sonner';
-import { Loader2, Download, RefreshCw } from 'lucide-react';
+import { Loader2, Download } from 'lucide-react';
 import { PWAUpdatePrompt } from './components/PWAUpdatePrompt';
 import { Button } from '@/components/ui/button';
 import MaterialInventoryPage from './pages/MaterialInventory';
@@ -40,23 +40,28 @@ import ReconciliationDashboard from './pages/ReconciliationDashboard';
 import { BatchTimelinePage } from './pages/BatchTimelinePage';
 import { DataRecoveryConsole } from '@/pages/DataRecoveryConsole';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 // PWA Install Prompt Component
 function PWAInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstall, setShowInstall] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      return;
+    }
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       setShowInstall(true);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setShowInstall(false);
-    }
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -134,14 +139,17 @@ function AppLayout() {
   const { user } = useSecurity();
   const { status } = useLicense();
   const { state, reloadFromDB } = useStore();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const backgroundSyncStarted = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  const userId = user?.id;
+
   // Background Sync on App Load (once per session — avoids duplicate runs from re-renders)
   useEffect(() => {
     const performBackgroundSync = async () => {
-      if (!user || !status.isValid || backgroundSyncStarted.current) return;
+      if (!userId || !status.isValid || backgroundSyncStarted.current) return;
       backgroundSyncStarted.current = true;
 
       console.log('AppLayout: Initializing background cloud synchronization...');
@@ -160,15 +168,18 @@ function AppLayout() {
 
     const timer = setTimeout(performBackgroundSync, 3000);
     return () => clearTimeout(timer);
-  }, [user?.id, status.isValid, reloadFromDB]);
+  }, [userId, status.isValid, reloadFromDB]);
 
   void getTrialStatus(); // kept for side-effect potential; remove when trial UI is wired
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-      <Sidebar />
-      <div className="ml-72">
-        <Header />
-        <main className="p-6 pt-24 pb-20">
+      <Sidebar isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
+      <div className="lg:ml-72 transition-[margin] duration-300">
+        <Header
+          isMenuOpen={isMobileMenuOpen}
+          onMenuToggle={() => setIsMobileMenuOpen((prev) => !prev)}
+        />
+        <main className="p-4 sm:p-6 pt-24 pb-20">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/products" element={<Products />} />
