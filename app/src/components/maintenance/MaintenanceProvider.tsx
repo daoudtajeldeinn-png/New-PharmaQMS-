@@ -36,9 +36,9 @@ interface StorageInfo {
 
 // ==================== Current Version ====================
 const CURRENT_VERSION: AppVersion = {
-  version: '4.3.12',
-  buildNumber: '20260827.1',
-  releaseDate: '2026-08-27',
+  version: '4.3.13',
+  buildNumber: '20261203.1',
+  releaseDate: '2026-12-03',
   changes: [
     'Audit trail & data governance (Part 11)',
     'Enterprise RBAC & license management',

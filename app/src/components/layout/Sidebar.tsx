@@ -271,7 +271,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               <h1 className="text-2xl font-black text-white tracking-tighter leading-none mb-1">
                 Pharma<span className="text-indigo-400">QMS</span>
               </h1>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Suite v4.3.12</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Suite v4.3.13</p>
             </div>
           </div>
         </div>
